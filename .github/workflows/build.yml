@@ -8,15 +8,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Siapkan project
+        run: |
+          if [ ! -f settings.gradle.kts ]; then
+            mkdir -p _src
+            for z in *.zip; do unzip -oq "$z" -d _src; done
+          fi
+          F=$(find . -name settings.gradle.kts | head -n1)
+          if [ -z "$F" ]; then echo "settings.gradle.kts tidak ketemu"; exit 1; fi
+          echo "ROOT=$(dirname "$F")" >> "$GITHUB_ENV"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
-      - run: gradle assembleDebug --no-daemon
+
+      - name: Build debug APK
+        working-directory: ${{ env.ROOT }}
+        run: gradle assembleDebug --no-daemon
+
       - uses: actions/upload-artifact@v4
         with:
           name: ControlCenter-debug
-          path: app/build/outputs/apk/debug/*.apk
+          path: ${{ env.ROOT }}/app/build/outputs/apk/debug/*.apk
